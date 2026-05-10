@@ -9,6 +9,18 @@ Offline-first cash register management tool for tracking denominations, logging 
 
 ---
 
+## Screenshots
+
+| Übersicht | Einzahlung |
+|-----------|------------|
+| ![Übersicht](docs/screenshots/01_uebersicht.png) | ![Einzahlung](docs/screenshots/02_einzahlung.png) |
+
+| Bestand setzen | Verlauf |
+|----------------|---------|
+| ![Bestand setzen](docs/screenshots/03_bestand.png) | ![Verlauf](docs/screenshots/04_verlauf.png) |
+
+---
+
 ## Features
 
 - **Denomination tracking** — all Euro denominations from €500 down to €0.01
