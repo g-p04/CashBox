@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bargeldkasse">
+<meta name="theme-color" content="#ffffff">
+<title>Bargeldkasse</title>
+<style>
+  :root {
+    --bg:#ffffff;--bg2:#f5f5f3;--bg3:#eeede9;
+    --text:#1a1a18;--text2:#6b6b67;--text3:#a8a8a4;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+    --radius:10px;--radius-lg:14px;
+    --green-bg:#EAF3DE;--green-text:#3B6D11;
+    --amber-bg:#FAEEDA;--amber-text:#854F0B;
+    --red-bg:#FCEBEB;--red-text:#A32D2D;
+    --green-bar:#639922;--amber-bar:#BA7517;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1a;--bg2:#252523;--bg3:#2e2e2b;
+      --text:#f0ede8;--text2:#9b9b96;--text3:#606060;
+      --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);
+      --green-bg:#1a2e0a;--green-text:#97C459;
+      --amber-bg:#2e1e06;--amber-text:#EF9F27;
+      --red-bg:#2e0e0e;--red-text:#F09595;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:var(--bg3);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text);}
+  .app{max-width:560px;margin:0 auto;background:var(--bg3);min-height:100%;padding-bottom:80px;}
+
+  .header{background:var(--bg);border-bottom:0.5px solid var(--border);padding:16px 20px 12px;position:sticky;top:0;z-index:20;}
+  .header h1{font-size:20px;font-weight:600;}
+  .header p{font-size:13px;color:var(--text2);margin-top:2px;}
+
+  .total-card{margin:14px 16px 0;background:var(--bg);border-radius:var(--radius-lg);border:0.5px solid var(--border);padding:16px 18px;}
+  .total-label{font-size:13px;color:var(--text2);}
+  .total-amount{font-size:40px;font-weight:600;letter-spacing:-1.5px;margin:2px 0;}
+  .total-updated{font-size:12px;color:var(--text3);}
+
+  .tabs{display:flex;margin:14px 16px 0;background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border);overflow:hidden;}
+  .tabs.row2{margin-top:6px;}
+  .tab{flex:1;padding:10px 4px;font-size:13px;border:none;background:transparent;cursor:pointer;color:var(--text2);transition:background 0.15s,color 0.15s;}
+  .tab.active{background:var(--bg);color:var(--text);font-weight:500;border-radius:var(--radius);}
+
+  .section{display:none;padding:14px 16px;}
+  .section.active{display:block;}
+  .section-label{font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;}
+  .divider{height:0.5px;background:var(--border);margin:14px 0;}
+
+  .denom-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .denom-item{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;gap:8px;}
+  .badge{height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;padding:0 6px;white-space:nowrap;}
+  .badge-s{background:var(--green-bg);color:var(--green-text);}
+  .badge-m{background:var(--amber-bg);color:var(--amber-text);}
+  .denom-right{flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;}
+  .denom-input{width:58px;padding:5px 7px;font-size:15px;font-weight:500;text-align:right;border:0.5px solid var(--border2);border-radius:7px;background:var(--bg2);color:var(--text);-webkit-appearance:none;}
+  .denom-sub{font-size:11px;color:var(--text3);min-width:42px;text-align:right;}
+
+  .action-btn{width:100%;padding:13px;background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);font-size:15px;font-weight:500;color:var(--text);cursor:pointer;margin-top:14px;transition:background 0.15s;}
+  .action-btn:active{transform:scale(0.98);background:var(--bg2);}
+  .action-in{border-color:var(--green-text);color:var(--green-text);}
+  .action-in:active{background:var(--green-bg);}
+  .action-out{border-color:var(--red-text);color:var(--red-text);}
+  .action-out:active{background:var(--red-bg);}
+
+  .tx-hint{font-size:13px;padding:10px 12px;border-radius:var(--radius);margin-bottom:14px;}
+  .tx-hint-in{background:var(--green-bg);color:var(--green-text);}
+  .tx-hint-out{background:var(--red-bg);color:var(--red-text);}
+  .tx-hint-neutral{background:var(--bg2);color:var(--text2);}
+  .tx-summary{background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border);padding:10px 14px;margin-top:14px;font-size:14px;font-weight:500;color:var(--text);display:flex;justify-content:space-between;}
+
+  .metrics-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .metric{background:var(--bg2);border-radius:var(--radius);padding:14px;}
+  .metric-label{font-size:12px;color:var(--text2);margin-bottom:3px;}
+  .metric-val{font-size:20px;font-weight:600;}
+  .metric-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+  .ov-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  .ov-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+  .ov-table th{font-size:11px;font-weight:500;color:var(--text2);text-align:left;padding:8px 10px;border-bottom:0.5px solid var(--border);background:var(--bg2);}
+  .ov-table th:nth-child(2){text-align:center;}
+  .ov-table th:last-child{text-align:right;}
+  .ov-table td{padding:8px 10px;border-bottom:0.5px solid var(--border);color:var(--text);vertical-align:middle;}
+  .ov-table td:nth-child(2){text-align:center;}
+  .ov-table td:last-child{text-align:right;font-weight:500;}
+  .ov-table tr:last-child td{border-bottom:none;}
+  .ov-table tr.dim td{color:var(--text3);}
+  .group-row td{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;background:var(--bg2);padding:6px 10px;}
+  .bar-wrap{display:inline-block;width:60px;height:5px;background:var(--border);border-radius:3px;vertical-align:middle;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:3px;}
+  .ov-footer td{font-size:14px;font-weight:600;border-top:0.5px solid var(--border2);border-bottom:none;padding-top:10px;}
+  .toggle-btn{font-size:12px;color:var(--text2);background:none;border:none;cursor:pointer;text-decoration:underline;display:block;margin-top:10px;padding:0;}
+
+  .wf label{font-size:12px;color:var(--text2);display:block;margin-bottom:5px;}
+  .wf input,.wf select{width:100%;padding:10px 12px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text);font-size:14px;-webkit-appearance:none;appearance:none;}
+  .wf select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+  .arrow-sep{color:var(--text2);font-size:18px;line-height:1;}
+  .wechsel-list{display:flex;flex-direction:column;gap:10px;margin-bottom:14px;}
+  .wechsel-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;}
+  .wechsel-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .wechsel-card-num{font-size:12px;font-weight:500;color:var(--text2);}
+  .wechsel-card-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;padding:0 2px;}
+  .wechsel-inputs{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+  .wechsel-inputs .wf{flex:1;}
+  .wechsel-preview{background:var(--bg2);border-radius:var(--radius);padding:9px 12px;font-size:13px;color:var(--text2);min-height:36px;display:flex;align-items:center;}
+  .wechsel-preview b{color:var(--text);font-weight:500;}
+  .wechsel-summary-box{background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border);padding:12px 14px;margin-bottom:14px;}
+  .wsum-row{display:flex;justify-content:space-between;font-size:14px;color:var(--text2);margin-bottom:4px;}
+  .wsum-row.total{font-weight:600;color:var(--text);margin-top:6px;padding-top:8px;border-top:0.5px solid var(--border);font-size:15px;margin-bottom:0;}
+  .wsum-row span:last-child{color:var(--text);}
+  .add-wechsel-btn{width:100%;padding:12px;background:var(--bg2);border:0.5px dashed var(--border2);border-radius:var(--radius);font-size:14px;color:var(--text2);cursor:pointer;margin-bottom:10px;transition:background 0.15s;}
+
+  .hist-list{display:flex;flex-direction:column;gap:8px;}
+  .hist-item{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .hist-date{font-size:12px;color:var(--text2);}
+  .hist-kasse{font-size:13px;color:var(--text);margin-top:2px;}
+  .hist-amount{font-size:16px;font-weight:600;white-space:nowrap;}
+  .empty{text-align:center;padding:2rem;color:var(--text3);font-size:14px;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);padding:10px 20px;font-size:14px;color:var(--text);z-index:100;white-space:nowrap;transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1);}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+  input[type=number]{-moz-appearance:textfield;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Bargeldkasse</h1>
+    <p>Lokaler Kassenbestand</p>
+  </div>
+
+  <div class="total-card">
+    <div class="total-label">Gesamtbetrag</div>
+    <div class="total-amount" id="totalDisplay">0,00 €</div>
+    <div class="total-updated" id="totalUpdated">Noch nicht gespeichert</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="uebersicht" onclick="switchTab('uebersicht')">Übersicht</button>
+    <button class="tab" data-tab="einzahlung" onclick="switchTab('einzahlung')">Einzahlung</button>
+    <button class="tab" data-tab="auszahlung" onclick="switchTab('auszahlung')">Auszahlung</button>
+  </div>
+  <div class="tabs row2">
+    <button class="tab" data-tab="bestand" onclick="switchTab('bestand')">Bestand setzen</button>
+    <button class="tab" data-tab="wechsel" onclick="switchTab('wechsel')">Wechseln</button>
+    <button class="tab" data-tab="verlauf" onclick="switchTab('verlauf')">Verlauf</button>
+  </div>
+
+  <!-- ÜBERSICHT -->
+  <div id="tab-uebersicht" class="section active">
+    <div class="metrics-row">
+      <div class="metric">
+        <div class="metric-label">Scheine gesamt</div>
+        <div class="metric-val" id="ovSW">0,00 €</div>
+        <div class="metric-sub" id="ovSA">0 Stück</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Münzen gesamt</div>
+        <div class="metric-val" id="ovMW">0,00 €</div>
+        <div class="metric-sub" id="ovMA">0 Stück</div>
+      </div>
+    </div>
+    <div class="ov-card">
+      <table class="ov-table">
+        <thead><tr>
+          <th style="width:28%">Stückelung</th>
+          <th style="width:15%">Anz.</th>
+          <th style="width:30%">Anteil</th>
+          <th style="width:27%">Betrag</th>
+        </tr></thead>
+        <tbody id="ovBody"></tbody>
+        <tfoot><tr class="ov-footer"><td colspan="3">Gesamt</td><td id="ovGesamt">0,00 €</td></tr></tfoot>
+      </table>
+    </div>
+    <button class="toggle-btn" id="toggleBtn" onclick="toggleZero()">Leere Positionen ausblenden</button>
+  </div>
+
+  <!-- EINZAHLUNG -->
+  <div id="tab-einzahlung" class="section">
+    <div class="tx-hint tx-hint-in">Stückelung eingeben, die zur Kasse hinzugefügt wird</div>
+    <div class="section-label">Scheine</div>
+    <div class="denom-grid" id="einGrid_s"></div>
+    <div class="divider"></div>
+    <div class="section-label">Münzen</div>
+    <div class="denom-grid" id="einGrid_m"></div>
+    <div class="tx-summary" id="einSummary"><span>Einzahlung</span><span>0,00 €</span></div>
+    <button class="action-btn action-in" onclick="commitTx('ein')">Einzahlung buchen</button>
+  </div>
+
+  <!-- AUSZAHLUNG -->
+  <div id="tab-auszahlung" class="section">
+    <div class="tx-hint tx-hint-out">Stückelung eingeben, die aus der Kasse entnommen wird</div>
+    <div class="section-label">Scheine</div>
+    <div class="denom-grid" id="ausGrid_s"></div>
+    <div class="divider"></div>
+    <div class="section-label">Münzen</div>
+    <div class="denom-grid" id="ausGrid_m"></div>
+    <div class="tx-summary" id="ausSummary"><span>Auszahlung</span><span>0,00 €</span></div>
+    <button class="action-btn action-out" onclick="commitTx('aus')">Auszahlung buchen</button>
+  </div>
+
+  <!-- BESTAND SETZEN -->
+  <div id="tab-bestand" class="section">
+    <div class="tx-hint tx-hint-neutral">Setzt den Kassenbestand direkt auf die eingegebenen Werte</div>
+    <div class="section-label">Scheine</div>
+    <div class="denom-grid" id="scheineGrid"></div>
+    <div class="divider"></div>
+    <div class="section-label">Münzen</div>
+    <div class="denom-grid" id="muenzenGrid"></div>
+    <button class="action-btn" onclick="saveBestand()">Bestand speichern</button>
+  </div>
+
+  <!-- WECHSEL -->
+  <div id="tab-wechsel" class="section">
+    <div class="section-label" style="margin-bottom:12px;">Wechselvorgänge</div>
+    <div class="wechsel-list" id="wechselList"></div>
+    <button class="add-wechsel-btn" onclick="addWechselRow()">+ Weiteren Wechsel hinzufügen</button>
+    <div class="wechsel-summary-box" id="wechselSummary" style="display:none;"></div>
+    <button class="action-btn" onclick="execAlleWechsel()">Alle Wechsel durchführen &amp; Bestand aktualisieren</button>
+  </div>
+
+  <!-- VERLAUF -->
+  <div id="tab-verlauf" class="section">
+    <div class="section-label" style="margin-bottom:12px;">Buchungsverlauf</div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SCHEINE=[500,200,100,50,20,10,5];
+const MUENZEN=[2,1,0.5,0.2,0.1,0.05,0.02,0.01];
+const ALL=[...SCHEINE,...MUENZEN];
+
+let counts={};
+let txCounts={ein:{},aus:{}};
+let history=[];
+let showZero=true;
+
+function load(){
+  try{const s=localStorage.getItem('kasse_c');if(s)counts=JSON.parse(s);}catch(e){}
+  try{const h=localStorage.getItem('kasse_h');if(h)history=JSON.parse(h);}catch(e){}
+}
+function persist(){
+  try{localStorage.setItem('kasse_c',JSON.stringify(counts));localStorage.setItem('kasse_h',JSON.stringify(history));}catch(e){}
+}
+
+function fmt(v){return v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';}
+function fmtD(d){
+  if(d>=1)return(d%1===0?d:d.toFixed(2).replace('.',','))+' €';
+  return Math.round(d*100)+' Ct';
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='verlauf')renderHist();
+  if(name==='uebersicht')renderOv();
+}
+
+/* ── Bestand setzen ── */
+function buildGrids(){
+  buildG(SCHEINE,'scheineGrid','s','set');
+  buildG(MUENZEN,'muenzenGrid','m','set');
+}
+
+function buildG(denoms,id,type,mode){
+  const g=document.getElementById(id);
+  if(!g)return;
+  g.innerHTML='';
+  denoms.forEach(d=>{
+    const k='d'+d;
+    const n=mode==='set'?(counts[k]||0):(txCounts[mode]?.[k]||0);
+    const subId=mode==='set'?'s_'+k:'tx_'+mode+'_'+k;
+    const subVal=n>0?(n*d).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €':'—';
+    const onEvt=mode==='set'?`upd('${k}',this.value,${d})`:`updTx('${mode}','${k}',this.value,${d})`;
+    const div=document.createElement('div');
+    div.className='denom-item';
+    div.innerHTML=`<span class="badge badge-${type}">${fmtD(d)}</span>
+      <div class="denom-right">
+        <input type="number" class="denom-input" min="0" value="${n||''}" placeholder="0" oninput="${onEvt}" onchange="${onEvt}">
+        <span class="denom-sub" id="${subId}">${subVal}</span>
+      </div>`;
+    g.appendChild(div);
+  });
+}
+
+function upd(k,val,d){
+  const n=Math.max(0,parseInt(val)||0);
+  counts[k]=n;
+  const el=document.getElementById('s_'+k);
+  if(el)el.textContent=n>0?(n*d).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €':'—';
+  calcTotal();renderOv();
+}
+
+function calcTotal(){
+  let t=0;
+  ALL.forEach(d=>{t+=(counts['d'+d]||0)*d;});
+  document.getElementById('totalDisplay').textContent=fmt(t);
+  return t;
+}
+
+function saveBestand(){
+  const total=calcTotal();
+  const now=new Date();
+  history.unshift({
+    ts:now.toISOString(),
+    label:now.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+    type:'set',total:null,kasseTotal:total,counts:{...counts}
+  });
+  if(history.length>50)history=history.slice(0,50);
+  persist();
+  document.getElementById('totalUpdated').textContent='Zuletzt gespeichert: '+now.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  showToast('Bestand gespeichert');
+}
+
+/* ── Einzahlung / Auszahlung ── */
+function buildTxGrids(){
+  buildG(SCHEINE,'einGrid_s','s','ein');
+  buildG(MUENZEN,'einGrid_m','m','ein');
+  buildG(SCHEINE,'ausGrid_s','s','aus');
+  buildG(MUENZEN,'ausGrid_m','m','aus');
+}
+
+function updTx(mode,k,val,denom){
+  const n=Math.max(0,parseInt(val)||0);
+  txCounts[mode][k]=n;
+  const el=document.getElementById('tx_'+mode+'_'+k);
+  if(el)el.textContent=n>0?(n*denom).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €':'—';
+  updateTxSummary(mode);
+}
+
+function updateTxSummary(mode){
+  let total=0;
+  ALL.forEach(d=>{total+=(txCounts[mode]['d'+d]||0)*d;});
+  const el=document.getElementById(mode+'Summary');
+  if(el)el.innerHTML=`<span>${mode==='ein'?'Einzahlung':'Auszahlung'}</span><span>${fmt(total)}</span>`;
+  return total;
+}
+
+function commitTx(mode){
+  const total=updateTxSummary(mode);
+  if(total<=0){showToast('Bitte Stückelung eingeben');return;}
+  if(mode==='aus'&&total>calcTotal()){showToast('Nicht genug Bargeld im Bestand');return;}
+  ALL.forEach(d=>{
+    const k='d'+d,n=txCounts[mode][k]||0;
+    if(n===0)return;
+    counts[k]=mode==='ein'?(counts[k]||0)+n:Math.max(0,(counts[k]||0)-n);
+  });
+  const now=new Date();
+  const kasseTotal=calcTotal();
+  history.unshift({
+    ts:now.toISOString(),
+    label:now.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+    type:mode,total:mode==='ein'?total:-total,kasseTotal,counts:{...counts}
+  });
+  if(history.length>50)history=history.slice(0,50);
+  txCounts[mode]={};
+  buildG(SCHEINE,mode==='ein'?'einGrid_s':'ausGrid_s','s',mode);
+  buildG(MUENZEN,mode==='ein'?'einGrid_m':'ausGrid_m','m',mode);
+  updateTxSummary(mode);
+  buildGrids();persist();renderOv();
+  document.getElementById('totalUpdated').textContent='Zuletzt aktualisiert: '+now.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  showToast(mode==='ein'?`+ ${fmt(total)} eingezahlt`:`\u2212 ${fmt(total)} ausgezahlt`);
+}
+
+/* ── Übersicht ── */
+function renderOv(){
+  let sw=0,sa=0,mw=0,ma=0;
+  SCHEINE.forEach(d=>{const n=counts['d'+d]||0;sw+=n*d;sa+=n;});
+  MUENZEN.forEach(d=>{const n=counts['d'+d]||0;mw+=n*d;ma+=n;});
+  const total=sw+mw;
+  document.getElementById('ovSW').textContent=fmt(sw);
+  document.getElementById('ovSA').textContent=sa+' Stück';
+  document.getElementById('ovMW').textContent=fmt(mw);
+  document.getElementById('ovMA').textContent=ma+' Stück';
+  document.getElementById('ovGesamt').textContent=fmt(total);
+  const body=document.getElementById('ovBody');
+  let html='';
+  const renderGroup=(denoms,label,barColor,type)=>{
+    html+=`<tr class="group-row"><td colspan="4">${label}</td></tr>`;
+    denoms.forEach(d=>{
+      const n=counts['d'+d]||0,w=n*d;
+      const pct=total>0?Math.round(w/total*100):0;
+      if(!showZero&&n===0)return;
+      const dim=n===0?' dim':'';
+      html+=`<tr class="${dim}">
+        <td><span class="badge badge-${type}">${fmtD(d)}</span></td>
+        <td>${n}</td>
+        <td><span style="font-size:11px;color:var(--text3);margin-right:5px;">${pct}%</span><span class="bar-wrap"><span class="bar-fill" style="width:${pct}%;background:${barColor};"></span></span></td>
+        <td>${n>0?fmt(w):'—'}</td>
+      </tr>`;
+    });
+  };
+  renderGroup(SCHEINE,'Scheine','var(--green-bar)','s');
+  renderGroup(MUENZEN,'Münzen','var(--amber-bar)','m');
+  body.innerHTML=html;
+}
+
+function toggleZero(){
+  showZero=!showZero;
+  document.getElementById('toggleBtn').textContent=showZero?'Leere Positionen ausblenden':'Alle Positionen anzeigen';
+  renderOv();
+}
+
+/* ── Verlauf ── */
+function renderHist(){
+  const list=document.getElementById('histList');
+  if(!history.length){list.innerHTML='<div class="empty">Noch keine Buchungen.</div>';return;}
+  const typeLabel={ein:'Einzahlung',aus:'Auszahlung',set:'Bestand gesetzt',wechsel:'Wechsel'};
+  const typeBadge={
+    ein:'background:var(--green-bg);color:var(--green-text)',
+    aus:'background:var(--red-bg);color:var(--red-text)',
+    set:'background:var(--bg3);color:var(--text2)',
+    wechsel:'background:var(--amber-bg);color:var(--amber-text)'
+  };
+  list.innerHTML=history.map(h=>{
+    const t=h.type||'set';
+    const amtStr=h.total!=null
+      ?`<div class="hist-amount" style="color:${h.total>=0?'var(--green-text)':'var(--red-text)'}">${h.total>=0?'+ ':'\u2212 '}${fmt(Math.abs(h.total))}</div>`
+      :`<div class="hist-amount">${fmt(h.kasseTotal||0)}</div>`;
+    return `<div class="hist-item">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+          <span style="font-size:11px;font-weight:500;padding:2px 7px;border-radius:4px;${typeBadge[t]||typeBadge.set}">${typeLabel[t]||t}</span>
+          <span class="hist-date">${h.label}</span>
+        </div>
+        <div class="hist-kasse">Kassenstand: ${fmt(h.kasseTotal||0)}</div>
+      </div>
+      ${amtStr}
+    </div>`;
+  }).join('');
+}
+
+/* ── Wechsel ── */
+let wechselRows=[];
+let wechselIdCounter=0;
+
+function addWechselRow(){
+  const id=++wechselIdCounter;
+  wechselRows.push({id,betrag:0,target:20});
+  const list=document.getElementById('wechselList');
+  const div=document.createElement('div');
+  div.className='wechsel-card';
+  div.id='wrow_'+id;
+  div.innerHTML=`
+    <div class="wechsel-card-header">
+      <span class="wechsel-card-num">Wechsel ${wechselRows.length}</span>
+      <button class="wechsel-card-del" onclick="removeWechselRow(${id})">×</button>
+    </div>
+    <div class="wechsel-inputs">
+      <div class="wf"><label>Betrag</label>
+        <input type="number" id="wb_${id}" placeholder="0,00" min="0" step="0.01" oninput="updateWechselRow(${id})">
+      </div>
+      <div class="arrow-sep">→</div>
+      <div class="wf"><label>In Stückelung</label>
+        <select id="wt_${id}" onchange="updateWechselRow(${id})">
+          ${ALL.map(d=>`<option value="${d}"${d==20?' selected':''}>${fmtD(d)} ${d>=5?'Scheine':'Münzen'}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="wechsel-preview" id="wp_${id}">Betrag eingeben…</div>`;
+  list.appendChild(div);
+  renumberCards();
+  updateWechselSummary();
+}
+
+function removeWechselRow(id){
+  wechselRows=wechselRows.filter(r=>r.id!==id);
+  const el=document.getElementById('wrow_'+id);
+  if(el)el.remove();
+  renumberCards();
+  updateWechselSummary();
+}
+
+function renumberCards(){
+  document.querySelectorAll('.wechsel-card-num').forEach((el,i)=>{el.textContent='Wechsel '+(i+1);});
+}
+
+function updateWechselRow(id){
+  const betrag=parseFloat(document.getElementById('wb_'+id)?.value)||0;
+  const target=parseFloat(document.getElementById('wt_'+id)?.value)||20;
+  const row=wechselRows.find(r=>r.id===id);
+  if(row){row.betrag=betrag;row.target=target;}
+  const prev=document.getElementById('wp_'+id);
+  if(!prev)return;
+  if(betrag<=0){prev.innerHTML='Betrag eingeben…';updateWechselSummary();return;}
+  const anzahl=Math.floor(Math.round(betrag*100)/Math.round(target*100));
+  const rest=betrag-anzahl*target;
+  const restStr=Math.abs(rest)>0.005?`, Rest <b>${fmt(rest)}</b>`:'';
+  prev.innerHTML=`<b>${anzahl}×</b> ${fmtD(target)} = <b>${fmt(anzahl*target)}</b>${restStr}`;
+  updateWechselSummary();
+}
+
+function updateWechselSummary(){
+  const summary=document.getElementById('wechselSummary');
+  const active=wechselRows.filter(r=>r.betrag>0);
+  if(active.length<2){summary.style.display='none';return;}
+  const total=active.reduce((s,r)=>s+r.betrag,0);
+  let html=active.map(r=>`<div class="wsum-row"><span>${fmtD(r.target)}</span><span>${fmt(r.betrag)}</span></div>`).join('');
+  html+=`<div class="wsum-row total"><span>Gesamt</span><span>${fmt(total)}</span></div>`;
+  summary.innerHTML=html;
+  summary.style.display='block';
+}
+
+function execAlleWechsel(){
+  const active=wechselRows.filter(r=>r.betrag>0);
+  if(!active.length){showToast('Keine Wechsel eingetragen');return;}
+  const totalNeeded=active.reduce((s,r)=>s+r.betrag,0);
+  if(totalNeeded>calcTotal()){showToast('Nicht genug Bargeld im Bestand');return;}
+  active.forEach(r=>{
+    const{betrag,target}=r;
+    const anzahl=Math.floor(Math.round(betrag*100)/Math.round(target*100));
+    if(anzahl<=0)return;
+    counts['d'+target]=(counts['d'+target]||0)+anzahl;
+    let rest=Math.round(betrag*100);
+    ALL.filter(d=>d!==target).forEach(d=>{
+      const av=counts['d'+d]||0;
+      if(av>0&&rest>0){
+        const dc=Math.round(d*100);
+        const take=Math.min(av,Math.floor(rest/dc));
+        counts['d'+d]-=take;rest-=take*dc;
+      }
+    });
+  });
+  persist();buildGrids();calcTotal();renderOv();
+  wechselRows=[];wechselIdCounter=0;
+  document.getElementById('wechselList').innerHTML='';
+  document.getElementById('wechselSummary').style.display='none';
+  addWechselRow();
+  showToast(active.length===1?'Wechsel durchgeführt':`${active.length} Wechsel durchgeführt`);
+}
+
+/* ── Toast ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ── Init ── */
+load();
+buildGrids();
+buildTxGrids();
+calcTotal();
+renderOv();
+updateTxSummary('ein');
+updateTxSummary('aus');
+addWechselRow();
+const last=history[0];
+if(last)document.getElementById('totalUpdated').textContent='Zuletzt gespeichert: '+last.label;
+</script>
+</body>
+</html>
